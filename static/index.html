@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pehla Kadam — Fresher Job Feed</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(248, 250, 252, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; letter-spacing: -0.01em; }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .controls { display: flex; gap: 8px; margin-bottom: 10px; }
+    input[type="search"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: var(--card);
+      color: var(--text);
+    }
+    input[type="search"]:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      cursor: pointer;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    main { padding: 14px 16px 36px; }
+    .list { display: grid; gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .title { font-weight: 600; font-size: 0.98rem; margin: 0 0 3px; }
+    .company { font-size: 0.86rem; color: var(--muted); margin: 0 0 8px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .tag.neutral { background: #f1f5f9; color: #334155; }
+    .right { text-align: right; flex-shrink: 0; }
+    .date { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
+    .apply {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 5px 10px;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+    }
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 12px 16px 28px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top-row">
+        <h1>Pehla Kadam Jobs</h1>
+        <span id="count" class="meta">Loading...</span>
+      </div>
+      <div class="controls">
+        <input id="q" type="search" placeholder="Search role (e.g. analyst, developer)..." autocomplete="off" />
+        <label class="toggle">
+          <input id="fresher" type="checkbox" checked />
+          Fresher
+        </label>
+      </div>
+      <div id="chips" class="chips"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="list" class="list"></div>
+  </main>
+
+  <footer>
+    Powered by <a id="api-link" href="/jobs" target="_blank" rel="noopener">GET /jobs</a> · Deduplicated &amp; sorted newest first
+  </footer>
+
+  <script>
+    const qInput = document.getElementById("q");
+    const fresherInput = document.getElementById("fresher");
+    const chipsEl = document.getElementById("chips");
+    const listEl = document.getElementById("list");
+    const countEl = document.getElementById("count");
+    const apiLink = document.getElementById("api-link");
+
+    const params = new URLSearchParams(location.search);
+    let activeCity = params.get("city") || "";
+    qInput.value = params.get("q") || "";
+    if (params.get("fresher_only") === "false") fresherInput.checked = false;
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function buildQuery() {
+      const p = new URLSearchParams();
+      if (activeCity) p.set("city", activeCity);
+      if (qInput.value.trim()) p.set("q", qInput.value.trim());
+      if (!fresherInput.checked) p.set("fresher_only", "false");
+      return p.toString();
+    }
+
+    async function loadCities() {
+      const res = await fetch(`/cities?fresher_only=${fresherInput.checked}`);
+      const cities = await res.json();
+      const total = cities.reduce((a, c) => a + c.count, 0);
+      const items = [{ city: "", label: `All (${total})` }, ...cities.map(c => ({ city: c.city, label: `${c.city} (${c.count})` }))];
+      chipsEl.innerHTML = items.map(item =>
+        `<button class="chip ${item.city === activeCity ? "active" : ""}" data-city="${esc(item.city)}">${esc(item.label)}</button>`
+      ).join("");
+    }
+
+    async function loadJobs() {
+      const qs = buildQuery();
+      const url = qs ? `/jobs?${qs}` : "/jobs";
+      history.replaceState(null, "", qs ? `/?${qs}` : "/");
+      apiLink.href = url;
+      apiLink.textContent = `GET ${url}`;
+
+      const res = await fetch(url);
+      const jobs = await res.json();
+      countEl.textContent = `${jobs.length} role${jobs.length === 1 ? "" : "s"}`;
+
+      if (!jobs.length) {
+        listEl.innerHTML = `<div class="empty">No matching jobs. Try clearing a filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = jobs.map(j => `
+        <article class="card">
+          <div>
+            <h2 class="title">${esc(j.title)}</h2>
+            <p class="company">${esc(j.company)}</p>
+            <div class="tags">
+              <span class="tag">${esc(j.city)}</span>
+              <span class="tag neutral">${esc(j.experience)}</span>
+            </div>
+          </div>
+          <div class="right">
+            <div class="date">${esc(j.posted_on)}</div>
+            <a class="apply" href="${esc(j.url)}" target="_blank" rel="noopener">View</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    chipsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      activeCity = btn.dataset.city;
+      chipsEl.querySelectorAll(".chip").forEach(b => b.classList.toggle("active", b === btn));
+      loadJobs();
+    });
+
+    let timer;
+    qInput.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadJobs, 150);
+    });
+
+    fresherInput.addEventListener("change", async () => {
+      await loadCities();
+      await loadJobs();
+    });
+
+    (async () => {
+      await loadCities();
+      await loadJobs();
+    })();
+  </script>
+</body>
+</html>
